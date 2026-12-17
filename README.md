@@ -98,26 +98,50 @@ project-1/
 - [x] 13. Redis: install, cache the list for 5 min, invalidate on change
 - [x] 14. Celery: worker + task on driver create
 - [x] 15. pytest: create, list, 404, validation tests
-- [ ] 16. Lint clean + git commit
+- [x] 16. Lint clean + git commit
 
 ---
 
-## ▶️ How to run (after Step 2)
+## ▶️ Run it after a fresh clone
+
+Git has the **code + migrations** (the recipe for the tables). It does **not** have the database itself or its data.
+So on a new machine you create an empty DB, and Alembic builds the tables.
+
+**Needs:** Python 3.12, Poetry, MySQL 8, Redis.
+
 ```bash
-cd project-1
-poetry run uvicorn app.main:app --reload
-# open http://127.0.0.1:8000/docs
+# 1. get the code
+git clone https://github.com/DevAshishY/python-crud-migration-redis-Celery.git
+cd python-crud-migration-redis-Celery
+
+# 2. install packages (exact versions from poetry.lock)
+poetry install
+
+# 3. create the database + user (once)
+sudo mysql -e "CREATE DATABASE mini_dms;
+CREATE USER 'mini_user'@'localhost' IDENTIFIED BY 'mini_pass_123';
+GRANT ALL PRIVILEGES ON mini_dms.* TO 'mini_user'@'localhost';
+FLUSH PRIVILEGES;"
+
+# 4. build the tables from the migrations
+poetry run alembic upgrade head
+
+# 5. check Redis is running
+redis-cli ping            # → PONG
+
+# 6. run (2 terminals)
+poetry run uvicorn app.main:app --reload                                   # terminal 1 → http://127.0.0.1:8000/docs
+poetry run celery -A app.celery_app worker --loglevel=info --pool=solo     # terminal 2
 ```
+
+**Tests** (no MySQL / Redis needed, they use fakes):
+```bash
+poetry run pytest -q
+```
+
+The tables start **empty**. Add drivers in `/docs`.
 
 ## 📝 Rules for myself
 1. Type every line. Don't paste.
 2. Run after every step and read the error bottom-up.
 3. Write each new thing in my notes (`short.md`) with its JS twin.
-
-
-
-
-
-
-mysql> CREATE USER 'ashish'@'localhost' IDENTIFIED BY 'ashish_2757';
-mysql> CREATE USER 'mini_user'@'localhost' IDENTIFIED BY 'mini_pass_123';

@@ -229,6 +229,23 @@ DROP DATABASE mini_dms;  CREATE DATABASE mini_dms;
 ```
 then `poetry run alembic upgrade head`.
 
+**Backup & restore** (`mysqldump`)
+
+Migrations (git) save the table **structure**. A backup saves structure **+ data**.
+```bash
+mkdir -p ~/backups
+mysqldump -u mini_user -p mini_dms > ~/backups/mini_dms_backup.sql               # whole DB
+mysqldump -u mini_user -p mini_dms Drivers > ~/backups/drivers_only.sql          # one table
+mysqldump -u mini_user -p --no-data mini_dms > ~/backups/structure_only.sql      # no rows
+```
+Restore (the DB + user must exist first, see 3.1):
+```bash
+mysql -u mini_user -p mini_dms < ~/backups/mini_dms_backup.sql
+```
+- `>` = save out to a file, `<` = load in from a file
+- a restore also brings back `alembic_version` → **skip** `alembic upgrade head`
+- backups never go in git (`*.sql` is in `.gitignore`). Real data in git = data leak
+
 ⚠️ Other databases on this laptop (`alok`, `drmo`, `fastapi_db`, `help_centre`...) are not ours. Don't touch them.
 
 ---
